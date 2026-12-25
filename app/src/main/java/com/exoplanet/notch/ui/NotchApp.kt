@@ -28,8 +28,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.byValue
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +47,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
@@ -52,6 +58,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -994,8 +1001,23 @@ fun NotchApp() {
             }
             if (durationMs > 0L) {
                 Text("${formatTime(if (scrubbing) scrubMs else positionMs)} / ${formatTime(durationMs)}", color = Ink)
+                val shownPosition = (if (scrubbing) scrubMs else positionMs)
+                    .toFloat()
+                    .coerceIn(0f, durationMs.toFloat())
+                val sliderState = remember(durationMs) {
+                    SliderState(
+                        value = shownPosition,
+                        steps = 0,
+                        trackRange = 0f..durationMs.toFloat(),
+                    )
+                }
+                SideEffect {
+                    if (!sliderState.isDragging && sliderState.value != shownPosition) {
+                        sliderState.value = shownPosition
+                    }
+                }
                 Slider(
-                    value = (if (scrubbing) scrubMs else positionMs).toFloat().coerceIn(0f, durationMs.toFloat()),
+                    state = sliderState,
                     onValueChange = {
                         scrubbing = true
                         scrubMs = it.toLong()
@@ -1005,7 +1027,6 @@ fun NotchApp() {
                         positionMs = scrubMs
                         scrubbing = false
                     },
-                    valueRange = 0f..durationMs.toFloat(),
                 )
             }
             errorText?.let { Text(it, color = Amber) }
@@ -1030,27 +1051,32 @@ internal fun NumberRow(
     onEnabled: ((Boolean) -> Unit)? = null,
 ) {
     fun show(stored: Int) = formatAmount(stored, decimalPlaces)
-    val draft = remember { mutableStateOf(show(value)) }
+    val fieldState = rememberTextFieldState(show(value))
     val focused = remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val applyLatest by rememberUpdatedState(onValue)
     val currentValue by rememberUpdatedState(value)
 
+    fun fieldText() = fieldState.text.toString()
+
     LaunchedEffect(value) {
-        if (!focused.value) draft.value = show(value)
+        if (!focused.value && fieldText() != show(value)) {
+            fieldState.setTextAndPlaceCursorAtEnd(show(value))
+        }
     }
 
     fun commit() {
-        val parsed = parseAmount(draft.value, decimalPlaces)
+        val parsed = parseAmount(fieldText(), decimalPlaces)
         val clamped = (parsed ?: currentValue).coerceIn(min, max)
-        draft.value = show(clamped)
+        val shown = show(clamped)
+        if (fieldText() != shown) fieldState.setTextAndPlaceCursorAtEnd(shown)
         if (clamped != currentValue) applyLatest(clamped)
     }
 
     fun step(delta: Int) {
-        val base = parseAmount(draft.value, decimalPlaces) ?: currentValue
+        val base = parseAmount(fieldText(), decimalPlaces) ?: currentValue
         val clamped = (base + delta * stepSize).coerceIn(min, max)
-        draft.value = show(clamped)
+        fieldState.setTextAndPlaceCursorAtEnd(show(clamped))
         if (clamped != currentValue) applyLatest(clamped)
     }
 
@@ -1083,11 +1109,10 @@ internal fun NumberRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
-                value = draft.value,
-                onValueChange = { raw ->
-                    draft.value = sanitizeAmount(raw, maxDigits, decimalPlaces)
+                state = fieldState,
+                inputTransformation = InputTransformation.byValue { _, proposed ->
+                    sanitizeAmount(proposed.toString(), maxDigits, decimalPlaces)
                 },
-                singleLine = true,
                 textStyle = TextStyle(
                     color = if (enabled == false) Muted else Teal,
                     fontSize = 18.sp,
@@ -1097,12 +1122,11 @@ internal fun NumberRow(
                     keyboardType = if (decimalPlaces > 0) KeyboardType.Decimal else KeyboardType.Number,
                     imeAction = ImeAction.Done,
                 ),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        commit()
-                        focusManager.clearFocus()
-                    },
-                ),
+                onKeyboardAction = KeyboardActionHandler {
+                    commit()
+                    focusManager.clearFocus()
+                },
+                lineLimits = TextFieldLineLimits.SingleLine,
                 cursorBrush = SolidColor(Teal),
                 modifier = Modifier
                     .weight(1f)

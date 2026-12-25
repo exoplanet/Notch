@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8
+
+Update the player libraries and the on-screen controls.
+
+- Media3 ExoPlayer and media3-session are 1.11.2. Compose BOM is 2026.12.00. The position slider and the number fields use the current Compose controls.
+- The app targets Android 37. compileSdk is API 37.2.
+- Guava is 33.8.0. That release hardens HashBiMap against hash flooding (CVE-2026-118042). Media3 1.11.2 still requests 33.3.1-android.
+- The tools that package and sign the APK use Bouncy Castle 1.87. That release fixes CVE-2026-103605 through CVE-2026-103617.
+
 ## 1.7
 
 Update checks the download before it opens the installer.
