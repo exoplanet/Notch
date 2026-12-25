@@ -23,7 +23,7 @@ Four cascaded Robert Bristow-Johnson notches. The center is a zero. The shared w
 
 ## Player wiring
 
-- Media3 ExoPlayer 1.11.1 and media3-session 1.11.1.
+- Media3 ExoPlayer 1.11.2 and media3-session 1.11.2.
 - Custom `AudioProcessor` on `DefaultAudioSink`, with `ToInt16PcmAudioProcessor` in front of it.
 - Float output stays off. Offload is disabled. Both skip audio processors.
 - `MediaSessionService` with foreground service type `mediaPlayback`.
@@ -35,12 +35,12 @@ Ubuntu 26.04 on the development VM. About 5.2 GB RAM. No `/dev/kvm`. `sudo` asks
 - JDK: `$HOME/jdks/jdk-21.0.13+9` (Temurin 21). Set `JAVA_HOME` to that path.
 - Android SDK: `$HOME/Android/Sdk` (`local.properties` already points here).
 - Installed: platform-tools, `platforms;android-37.0`, `platforms;android-37.2`, build-tools 37.0.0. AGP also installed build-tools 36.0.0.
-- `compileSdk` is API 37.0 (`platforms/android-37.0`). There is no `platforms;android-37` package.
-- AGP 9.4.1, Gradle 9.6.1, Kotlin 2.4.21, Compose BOM 2026.09.00, activity-compose 1.13.0.
+- `compileSdk` is API 37.2 (`platforms/android-37.2`). There is no `platforms;android-37` package.
+- AGP 9.5.3, Gradle 9.9.4, Kotlin 2.4.21, Compose BOM 2026.12.00, activity-compose 1.13.1, core-ktx 1.20.0.
 - AGP 9 compiles Kotlin itself. Do not apply `org.jetbrains.kotlin.android`. Do apply `org.jetbrains.kotlin.plugin.compose`.
-- minSdk 26, targetSdk 36. Google Play requires target 36 for a new app as of August 31, 2026.
+- minSdk 26, targetSdk 37. Google Play requires target 36 for a new app as of August 31, 2026.
 - Play upload bundle: `app/build/outputs/bundle/release/app-release.aab` after `./gradlew :app:bundleRelease`. The upload keystore is `keystore/notch-upload.jks`, described by `keystore.properties`. Both are gitignored. Back them up. Losing the upload key blocks updates unless Play App Signing can reset it.
-- Signed release APK: `app/build/outputs/apk/release/app-release.apk` after `./gradlew :app:assembleRelease`. Tag `v1.2` publishes `dist/notch-1.2.apk` through `.github/workflows/release.yml`. Version name 1.2, version code 3.
+- Signed release APK: `app/build/outputs/apk/release/app-release.apk` after `./gradlew :app:assembleRelease`. A `v*` tag publishes every APK under `dist/` through `.github/workflows/release.yml`. Version name 1.8, version code 9. `dist/notch-1.8.apk` is the current release APK.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 Rebuild:
@@ -52,7 +52,7 @@ cd "$HOME/grok-audio"
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
-Gradle heap is capped at 1280m in `gradle.properties` because of the RAM. Do not run Android Studio and a Gradle build at the same time.
+Gradle heap is capped at 2048m in `gradle.properties`, with metaspace capped at 768m and two workers. Do not run Android Studio and a Gradle build at the same time.
 
 ## Phone and emulator
 

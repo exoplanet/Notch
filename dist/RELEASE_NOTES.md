@@ -1,3 +1,5 @@
-Notch 1.7 checks an update before it opens the installer.
+Notch 1.8 updates the player libraries.
 
-The download starts at this repository's GitHub release. GitHub's file hosts are accepted after that release redirects there. The file must be the Notch package, signed with the same upload key. Any other file is deleted, and Update says it is not a signed Notch update.
+Media3 is 1.11.2. The position slider and the number fields use the current Compose controls. Width, frequency, and seeking behave as before.
+
+The app targets Android 37. Guava is 33.8.0. The tools that sign the APK use Bouncy Castle 1.87.

@@ -3,8 +3,6 @@ package com.exoplanet.notch
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -84,17 +82,4 @@ object AlbumScanner {
 sealed class AlbumScanResult {
     data class Ok(val tracks: List<AlbumTrack>) : AlbumScanResult()
     data object Failed : AlbumScanResult()
-}
-
-fun AlbumTrack.toMediaItem(): MediaItem {
-    val metadata = MediaMetadata.Builder()
-        .setTitle(title?.takeIf { it.isNotBlank() } ?: fileName)
-    artist?.takeIf { it.isNotBlank() }?.let { metadata.setArtist(it) }
-    album?.takeIf { it.isNotBlank() }?.let { metadata.setAlbumTitle(it) }
-    trackNumber?.let { metadata.setTrackNumber(it) }
-    AlbumOrder.effectiveDisc(this)?.let { metadata.setDiscNumber(it) }
-    return MediaItem.Builder()
-        .setUri(uri)
-        .setMediaMetadata(metadata.build())
-        .build()
 }
